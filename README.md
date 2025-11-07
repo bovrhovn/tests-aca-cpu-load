@@ -53,7 +53,7 @@ Before you begin, ensure you have the following:
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/bovrhovn/tests-aca-cpu-load.git
+   git clone <repository-url>
    cd tests-aca-cpu-load
    ```
 
@@ -105,20 +105,36 @@ docker run -p 8080:80 tests-aca-cpuwebappload
      --location eastus
    ```
 
-3. **Deploy the application**:
+3. **Build and push Docker image to Azure Container Registry**:
+   ```bash
+   # Create Azure Container Registry (if not exists)
+   az acr create \
+     --name <your-acr-name> \
+     --resource-group rg-aca-cpu-test \
+     --sku Basic
+   
+   # Build and push image
+   az acr build \
+     --registry <your-acr-name> \
+     --image tests-aca-cpuwebappload:latest \
+     --file ./Dockerfile .
+   ```
+
+4. **Deploy the application**:
    ```bash
    az containerapp create \
      --name aca-cpuwebappload \
      --resource-group rg-aca-cpu-test \
      --environment aca-env-cpu-test \
-     --image <your-registry>/tests-aca-cpuwebappload:latest \
+     --image <your-acr-name>.azurecr.io/tests-aca-cpuwebappload:latest \
+     --registry-server <your-acr-name>.azurecr.io \
      --target-port 80 \
      --ingress external \
      --min-replicas 1 \
      --max-replicas 10
    ```
 
-4. **Configure CPU-based scaling**:
+5. **Configure CPU-based scaling**:
    ```bash
    az containerapp update \
      --name aca-cpuwebappload \
@@ -184,9 +200,10 @@ GET /loads/cpu-no-time-limit
 Generates continuous CPU load without any time limit. Useful for sustained load testing and scaling threshold evaluation.
 
 **Response**:
-```json
-"200 OK"
 ```
+200 OK
+```
+*Note: This endpoint does not return a response body as it maintains an infinite loop.*
 
 #### 3. Health Check
 ```http
